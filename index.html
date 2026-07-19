@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keuangan Rizkan - Elegant Dark Financial Dashboard & Telegram Bot</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e', // Emerald Accent
+                            600: '#16a34a',
+                            900: '#14532d',
+                        },
+                        darkBg: '#090d16',
+                        darkCard: '#111827',
+                        darkCardHeader: '#1f2937',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen font-sans flex flex-col overflow-x-hidden antialiased">
+
+    <!-- Password Lock Screen Overlay -->
+    <div id="password-screen" class="fixed inset-0 z-[200] bg-darkBg flex items-center justify-center p-4">
+        <div class="glass-panel max-w-sm w-full p-8 rounded-3xl space-y-6 text-center border border-emerald-500/20 shadow-2xl">
+            <div class="bg-gradient-to-tr from-emerald-500 to-teal-400 w-16 h-16 rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                <i class="fa-solid fa-lock text-slate-950 text-2xl"></i>
+            </div>
+            <div>
+                <h2 class="text-xl font-bold text-white">Dashboard Terkunci</h2>
+                <p class="text-xs text-slate-400 mt-1">Masukkan kata sandi Keuangan Rizkan</p>
+            </div>
+            <form onsubmit="checkPassword(event)" class="space-y-4">
+                <input id="app-password" type="password" placeholder="Kata Sandi" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-center text-white tracking-widest text-lg">
+                <p id="password-error" class="text-rose-500 text-[10px] hidden font-semibold">Kata sandi salah. Silakan coba lagi!</p>
+                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold p-3 rounded-xl transition-all shadow-lg shadow-emerald-500/20">
+                    Buka Akses
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <header class="w-full border-b border-slate-800 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-emerald-500 to-teal-400 p-2.5 rounded-xl shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-wallet text-slate-950 text-xl"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">Keuangan Rizkan</span>
+                    <span class="text-xs block text-slate-400 font-semibold">Disiplin sejak dini</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <span id="db-status-badge" class="flex items-center space-x-2 bg-amber-500/10 text-amber-400 px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/20">
+                    <span class="h-2 w-2 bg-amber-500 rounded-full animate-pulse"></span>
+                    <span id="db-status-text">Mode Simulasi</span>
+                </span>
+                <button id="btn-sync-now" onclick="syncRealDatabase()" class="hidden text-xs bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrows-rotate"></i> Sinkronkan Ulang
+                </button>
+                <button onclick="logout()" class="text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6">
+        
+        <!-- SEKTOR KIRI: Dashboard Utama (Analytics, Alokasi, Savings) -->
+        <section class="flex-1 flex flex-col gap-6">
+            
+            <!-- Tab Navigation for Left Column -->
+            <div class="flex space-x-2 border-b border-slate-800 pb-px">
+                <button id="tab-dashboard" onclick="switchTab('dashboard')" class="px-5 py-2.5 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 focus:outline-none transition-all flex items-center space-x-2">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Ringkasan & Grafik</span>
+                </button>
+                <button id="tab-spreadsheet" onclick="switchTab('spreadsheet')" class="px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 focus:outline-none transition-all flex items-center space-x-2">
+                    <i class="fa-solid fa-table"></i>
+                    <span>Tabel Transaksi</span>
+                </button>
+                <button id="tab-config" onclick="switchTab('config')" class="px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 focus:outline-none transition-all flex items-center space-x-2">
+                    <i class="fa-solid fa-gears"></i>
+                    <span>Setup & Koneksi Database</span>
+                </button>
+            </div>
+
+            <!-- TAB CONTENT: Dashboard -->
+            <div id="content-dashboard" class="space-y-6">
+                
+                <!-- Quick Financial Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    
+                    <!-- Card: Total Saldo -->
+                    <div class="glass-panel p-5 rounded-2xl relative overflow-hidden transition-all hover:scale-[1.02] duration-300">
+                        <div class="absolute -right-6 -bottom-6 opacity-5 text-slate-100 text-8xl">
+                            <i class="fa-solid fa-building-columns"></i>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Sisa Saldo</span>
+                            <span class="bg-emerald-500/10 text-emerald-400 p-2 rounded-lg text-xs border border-emerald-500/20">
+                                <i class="fa-solid fa-scale-balanced"></i>
+                            </span>
+                        </div>
+                        <h3 id="card-balance" class="text-2xl font-bold mt-2 text-white">Rp 4.350.000</h3>
+                        <p class="text-xs text-slate-400 mt-2 flex items-center">
+                            <span class="text-emerald-400 font-semibold mr-1 flex items-center"><i class="fa-solid fa-arrow-up text-[10px] mr-0.5"></i> 12.4%</span>
+                            vs target tabungan bulan ini
+                        </p>
+                    </div>
+
+                    <!-- Card: Total Pemasukan -->
+                    <div class="glass-panel p-5 rounded-2xl relative overflow-hidden transition-all hover:scale-[1.02] duration-300">
+                        <div class="absolute -right-6 -bottom-6 opacity-5 text-emerald-400 text-8xl">
+                            <i class="fa-solid fa-hand-holding-dollar"></i>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pemasukan Bulan Ini</span>
+                            <span class="bg-emerald-500/10 text-emerald-400 p-2 rounded-lg text-xs border border-emerald-500/20">
+                                <i class="fa-solid fa-arrow-trend-up"></i>
+                            </span>
+                        </div>
+                        <h3 id="card-income" class="text-2xl font-bold mt-2 text-emerald-400">Rp 10.000.000</h3>
+                        <p class="text-xs text-slate-400 mt-2 flex items-center">
+                            Terakhir diupdate via Telegram
+                        </p>
+                    </div>
+
+                    <!-- Card: Total Pengeluaran -->
+                    <div class="glass-panel p-5 rounded-2xl relative overflow-hidden transition-all hover:scale-[1.02] duration-300">
+                        <div class="absolute -right-6 -bottom-6 opacity-5 text-rose-500 text-8xl">
+                            <i class="fa-solid fa-cart-shopping"></i>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pengeluaran Bulan Ini</span>
+                            <span class="bg-rose-500/10 text-rose-400 p-2 rounded-lg text-xs border border-rose-500/20">
+                                <i class="fa-solid fa-arrow-trend-down"></i>
+                            </span>
+                        </div>
+                        <h3 id="card-expense" class="text-2xl font-bold mt-2 text-rose-400">Rp 5.650.000</h3>
+                        <p id="card-expense-percentage" class="text-xs text-slate-400 mt-2">
+                            Alokasi Terpakai: <span class="text-rose-400 font-semibold">56.5%</span>
+                        </p>
+                    </div>
+
+                </div>
+
+                <!-- Chart Section -->
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                        <div>
+                            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-chart-area text-emerald-400"></i>
+                                Arus Kas Mingguan
+                            </h2>
+                            <p class="text-xs text-slate-400">Grafik perbandingan pengeluaran dan pemasukan berdasarkan data transaksi</p>
+                        </div>
+                        <div class="flex items-center space-x-2 mt-3 sm:mt-0">
+                            <span class="inline-flex items-center text-xs text-slate-400">
+                                <span class="w-3 h-3 rounded-full bg-emerald-500 mr-1.5"></span> Pemasukan
+                            </span>
+                            <span class="inline-flex items-center text-xs text-slate-400">
+                                <span class="w-3 h-3 rounded-full bg-rose-500 mr-1.5"></span> Pengeluaran
+                            </span>
+                        </div>
+                    </div>
+                    <!-- Chart canvas container -->
+                    <div class="relative w-full h-[260px]">
+                        <canvas id="cashflowChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- Box: Alokasi Anggaran Kategori -->
+                    <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-pie-chart text-cyan-400"></i>
+                                    Alokasi Anggaran Pengeluaran
+                                </h3>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="openCategoryModal()" class="text-xs bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 px-2.5 py-1 rounded-md transition-all flex items-center gap-1">
+                                        <i class="fa-solid fa-tags text-[10px]"></i> + Kategori
+                                    </button>
+                                    <span class="text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded-md">Bulan Ini</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Category items container -->
+                            <div id="budget-progress-container" class="space-y-4">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                            <span>Sistem alokasi anggaran aktif</span>
+                            <span class="text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i> Terjaga Baik</span>
+                        </div>
+                    </div>
+
+                    <!-- Box: Target Tabungan -->
+                    <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-bullseye text-emerald-400"></i>
+                                    Rencana / Target Tabungan
+                                </h3>
+                                <button onclick="openAddTargetModal()" class="text-xs bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 px-2 py-1 rounded-md transition-all flex items-center gap-1">
+                                    <i class="fa-solid fa-plus text-[10px]"></i> Baru
+                                </button>
+                            </div>
+
+                            <div id="savings-container" class="space-y-4">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                            <span>Sistem auto-menyisihkan dari sisa saldo</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- TAB CONTENT: Spreadsheet -->
+            <div id="content-spreadsheet" class="hidden space-y-6">
+                <div class="glass-panel p-5 rounded-2xl">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-table-list text-emerald-400"></i>
+                                Sinkronisasi Real-Time Google Spreadsheet
+                            </h2>
+                            <p class="text-xs text-slate-400">Berikut adalah lembar data transaksi rill yang dibaca langsung dari sistem spreadsheet Anda.</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="downloadMockCSV()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+                                <i class="fa-solid fa-download"></i> Ekspor CSV
+                            </button>
+                            <button onclick="resetMockData()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate-left"></i> Reset Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Spreadsheet Table -->
+                    <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900 text-slate-400 font-bold border-b border-slate-800">
+                                    <th class="p-3">Tanggal & Waktu</th>
+                                    <th class="p-3">Tipe</th>
+                                    <th class="p-3">Kategori</th>
+                                    <th class="p-3">Jumlah</th>
+                                    <th class="p-3">Deskripsi</th>
+                                    <th class="p-3">Sumber Chat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transaction-table-body" class="divide-y divide-slate-800">
+                                <!-- Dynamic transactions will render here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB CONTENT: Setup & Koneksi Database -->
+            <div id="content-config" class="hidden space-y-6">
+                <!-- Panel 1: Hubungkan ke Google Sheets Riil -->
+                <div class="glass-panel p-6 rounded-2xl border border-emerald-500/20 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-emerald-500/10 text-emerald-400 p-2.5 rounded-xl border border-emerald-500/20">
+                            <i class="fa-solid fa-link text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-md font-bold text-white">Hubungkan Database Google Sheets Rill</h2>
+                            <p class="text-xs text-slate-400">Hubungkan dashboard ini dengan database Google Sheets Anda yang terintegrasi bot Telegram.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <label class="block text-slate-300 font-semibold mb-1">URL Publikasi CSV Google Sheets Anda</label>
+                            <input id="input-csv-url" type="text" placeholder="https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?gid=0&single=true&output=csv" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-white font-mono text-[11px]">
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="saveCSVConnection()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-emerald-500/10 flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-arrow-down"></i> Hubungkan & Sinkronkan
+                            </button>
+                            <button onclick="disconnectCSV()" id="btn-disconnect-db" class="hidden bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 px-4 py-2.5 rounded-xl transition-all font-semibold">
+                                Putuskan Hubungan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Keamanan: Ganti Password Dashboard -->
+                <div class="glass-panel p-6 rounded-2xl border border-rose-500/20 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-rose-500/10 text-rose-400 p-2.5 rounded-xl border border-rose-500/20">
+                            <i class="fa-solid fa-key text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-md font-bold text-white">Keamanan & Sandi Dashboard</h2>
+                            <p class="text-xs text-slate-400">Ubah kata sandi untuk mengamankan akses ke dashboard finansial Anda.</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="changeAppPassword(event)" class="space-y-3 text-xs">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-slate-300 font-semibold mb-1">Kata Sandi Saat Ini</label>
+                                <input id="pw-old" type="password" placeholder="Sandi Lama" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-rose-500 text-white" required>
+                            </div>
+                            <div>
+                                <label class="block text-slate-300 font-semibold mb-1">Kata Sandi Baru</label>
+                                <input id="pw-new" type="password" placeholder="Sandi Baru" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-rose-500 text-white" required>
+                            </div>
+                            <div>
+                                <label class="block text-slate-300 font-semibold mb-1">Konfirmasi Sandi Baru</label>
+                                <input id="pw-confirm" type="password" placeholder="Ulangi Sandi" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-rose-500 text-white" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="bg-rose-500 hover:bg-rose-600 text-white font-extrabold px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-rose-500/10 flex items-center gap-1.5">
+                            <i class="fa-solid fa-lock-open"></i> Perbarui Kata Sandi
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Interactive Telegram Configurator -->
+                <div class="glass-panel p-6 rounded-2xl space-y-4 border border-sky-500/20">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-sky-500/10 text-sky-400 p-2.5 rounded-xl border border-sky-500/20">
+                            <i class="fa-solid fa-robot text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-md font-bold text-white">Generator Webhook & Kode Telegram Otomatis</h2>
+                            <p class="text-xs text-slate-400">Masukkan Token dan Web App URL Anda di bawah ini. Sistem akan otomatis menyusun kode rill dan link handshake untuk Anda tinggal copy-paste!</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        <div>
+                            <label class="block text-slate-300 font-semibold mb-1">1. Token Bot Telegram (@BotFather)</label>
+                            <input id="gen-tg-token" type="text" oninput="generateTelegramAssets()" placeholder="Contoh: 123456789:AABBCC..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-sky-500 text-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-semibold mb-1">2. URL Web App Google (Akhiran /exec)</label>
+                            <input id="gen-webapp-url" type="text" oninput="generateTelegramAssets()" placeholder="Contoh: https://script.google.com/macros/s/.../exec" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-sky-500 text-white font-mono">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        <!-- Webhook Link -->
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
+                            <span class="font-bold text-white block">🔗 Link Handshake Webhook:</span>
+                            <p class="text-[10px] text-slate-400">Setelah men-deploy kode di Google Apps Script, klik tombol di bawah untuk mendaftarkan Webhook ke Telegram secara instan.</p>
+                            <a id="link-webhook-trigger" href="#" target="_blank" class="pointer-events-none opacity-50 inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-lg transition-all text-[11px] w-full justify-center">
+                                <i class="fa-solid fa-paper-plane"></i> Aktifkan Webhook Sekarang
+                            </a>
+                        </div>
+                        <!-- Diagnostics Link -->
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
+                            <span class="font-bold text-white block">🔍 Link Diagnostik (Cek Status):</span>
+                            <p class="text-[10px] text-slate-400">Gunakan link ini kapan saja untuk memeriksa apakah server Telegram berhasil terhubung ke Google Sheets Anda.</p>
+                            <a id="link-webhook-info" href="#" target="_blank" class="pointer-events-none opacity-50 inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-4 py-2 rounded-lg transition-all text-[11px] w-full justify-center">
+                                <i class="fa-solid fa-magnifying-glass"></i> Cek Status Koneksi Bot
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-6 rounded-2xl space-y-6">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-code-branch text-emerald-400"></i>
+                            Instalasi Integrasi Telegram Bot & Google Sheet Gratis
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Kami menggunakan bot resmi Telegram yang terhubung langsung ke Google Sheets Anda melalui perantara Google Apps Script.</p>
+                    </div>
+
+                    <!-- Code Container -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs text-slate-300">
+                            <span>Kode Google Apps Script (<code class="text-emerald-400">code.gs</code>) - *Otomatis Ter-update*</span>
+                            <button onclick="copyAppsScript()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-md flex items-center gap-1 text-white font-bold">
+                                <i class="fa-solid fa-copy"></i> Copy Code
+                            </button>
+                        </div>
+                        <pre id="apps-script-container" class="bg-slate-950 p-4 rounded-xl overflow-x-auto text-[11px] font-mono text-emerald-300 border border-slate-800/80 max-h-[400px]">
+// Isi Token Anda di kolom generator di atas untuk memperbarui baris token ini otomatis!
+</pre>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- SEKTOR KANAN: Simulator Telegram Interactive Phone -->
+        <aside class="w-full lg:w-[380px] shrink-0">
+            <div class="glass-panel rounded-3xl p-4 sticky top-24 border border-slate-800 flex flex-col h-[650px] shadow-2xl">
+                
+                <!-- Status Bar HP Mock -->
+                <div class="flex justify-between items-center px-4 py-2 border-b border-slate-800 text-slate-400 text-xs font-semibold bg-slate-900/40 rounded-t-2xl">
+                    <span>12:45 <i class="fa-solid fa-location-arrow text-[10px] ml-1"></i></span>
+                    <div class="w-16 h-4 bg-black rounded-full border border-slate-800 flex items-center justify-center text-[8px] text-slate-500">TELEGRAM SIM</div>
+                    <div class="flex items-center space-x-1.5">
+                        <i class="fa-solid fa-wifi"></i>
+                        <i class="fa-solid fa-battery-three-quarters text-emerald-400"></i>
+                    </div>
+                </div>
+
+                <!-- Chat Header -->
+                <div class="flex items-center space-x-3 p-3 bg-slate-900 border-b border-slate-800">
+                    <div class="relative">
+                        <div class="h-10 w-10 bg-sky-600 rounded-full flex items-center justify-center text-white font-bold text-sm shadow-md">
+                            KR
+                        </div>
+                        <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 border-2 border-slate-900 animate-pulse"></span>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="text-xs font-bold text-white flex items-center gap-1">
+                            Keuangan Rizkan Bot
+                            <i class="fa-solid fa-circle-check text-sky-400 text-[10px]"></i>
+                        </h4>
+                        <span class="text-[10px] text-sky-400 block">Sangat Aktif • Telegram Bot Resmi</span>
+                    </div>
+                    <button onclick="clearChat()" class="text-slate-400 hover:text-slate-200 p-2 text-xs" title="Reset Chat">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+
+                <!-- Chat Area (Scrollable) -->
+                <div id="wa-chat-area" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-slate-950">
+                    
+                    <!-- Bot Welcome Msg -->
+                    <div class="flex justify-start">
+                        <div class="max-w-[85%] bg-slate-800 text-slate-200 p-3 rounded-2xl rounded-tl-none text-xs leading-relaxed shadow-md">
+                            👋 Selamat datang di **Keuangan Rizkan Bot**!
+                            <br><br>
+                            Saya siap membantu mencatat keuangan keluarga Anda secara instan.
+                            <br><br>
+                            📖 **Format Perintah Chat:**
+                            <br>
+                            ➖ `pengeluaran -50000 Makanan beli sate`
+                            <br>
+                            ➕ `pemasukan 500000 Gaji bonus kerja`
+                            <br>
+                            📁 `tambahkategori Kesehatan 1500000`
+                            <br><br>
+                            ⚡ **Shorthand Super Cepat (Tanpa kata pengeluaran/pemasukan):**
+                            <br>
+                            👉 `-50000 Tagihan wifi` (Mencatat pengeluaran)
+                            <br>
+                            👉 `+200000 Dagang untung baju` (Mencatat pemasukan)
+                            <br><br>
+                            📋 `rekap` - Periksa sisa saldo riil
+                            <br>
+                            📊 `alokasi` - Lihat sisa kuota anggaran
+                            <br><br>
+                            <span class="text-[10px] text-slate-400 block text-right mt-1">12:45 • Terkirim</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Quick Help Command Chips -->
+                <div class="p-2 border-t border-slate-800 bg-slate-950/90 overflow-x-auto whitespace-nowrap flex space-x-1">
+                    <button onclick="insertQuickCmd('pengeluaran -50000 Tagihan rumah')" class="bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 border border-rose-500/20 px-2 py-1 rounded-full text-[10px] font-medium transition-all">
+                        ➖ pengeluaran -50rb
+                    </button>
+                    <button onclick="insertQuickCmd('-120000 Makanan makan sate')" class="bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 border border-rose-500/20 px-2 py-1 rounded-full text-[10px] font-medium transition-all">
+                        ⚡ -120rb Makanan
+                    </button>
+                    <button onclick="insertQuickCmd('+5000000 Gaji bonus kerja')" class="bg-emerald-500/10 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/20 px-2 py-1 rounded-full text-[10px] font-medium transition-all">
+                        ⚡ +5jt Gaji
+                    </button>
+                    <button onclick="insertQuickCmd('tambahkategori Kesehatan 1500000')" class="bg-cyan-500/10 hover:bg-cyan-500/25 text-cyan-400 border border-cyan-500/20 px-2 py-1 rounded-full text-[10px] font-medium transition-all">
+                        📁 +Kategori Baru
+                    </button>
+                    <button onclick="insertQuickCmd('rekap')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-full text-[10px] font-medium transition-all">
+                        📋 rekap
+                    </button>
+                    <button onclick="insertQuickCmd('alokasi')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-full text-[10px] font-medium transition-all">
+                        📊 alokasi
+                    </button>
+                </div>
+
+                <!-- Chat Input Form -->
+                <form id="wa-input-form" onsubmit="handleWAChat(event)" class="p-2 bg-slate-900 border-t border-slate-800 flex gap-2 rounded-b-2xl">
+                    <input id="wa-text-input" type="text" placeholder="Ketik perintah (contoh: -50000 Tagihan)..." autocomplete="off" class="flex-1 bg-slate-950 border border-slate-800 text-xs px-3 py-2.5 rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500 text-white placeholder-slate-500">
+                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-slate-950 font-bold p-2.5 rounded-xl transition-all flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </form>
+
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Modal: Add Saving Target -->
+    <div id="target-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass-panel max-w-sm w-full p-6 rounded-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-plus text-emerald-400"></i>
+                    Tambah Rencana Tabungan
+                </h3>
+                <button onclick="closeAddTargetModal()" class="text-slate-400 hover:text-slate-200 text-xs p-1">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1 font-semibold">Nama Keinginan / Target</label>
+                    <input id="target-name" type="text" placeholder="Misal: Liburan Akhir Tahun" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-semibold">Dana Terkumpul awal</label>
+                        <input id="target-current" type="number" placeholder="Rp" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-semibold">Total Target Dana</label>
+                        <input id="target-total" type="number" placeholder="Rp" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-semibold">Tenggat Waktu</label>
+                    <input id="target-deadline" type="text" placeholder="Misal: Des 2026" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-white">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeAddTargetModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-4 py-2 rounded-lg transition-all font-semibold">Tutup</button>
+                <button onclick="saveNewTarget()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs px-4 py-2 rounded-lg transition-all font-extrabold shadow-lg shadow-emerald-500/10">Simpan Target</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Manage/Add Budget Category -->
+    <div id="category-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass-panel max-w-sm w-full p-6 rounded-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                    <i class="fa-solid fa-tags text-cyan-400"></i>
+                    Kelola Kategori Anggaran
+                </h3>
+                <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-200 text-xs p-1">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1 font-semibold">Nama Kategori</label>
+                    <input id="cat-name" type="text" placeholder="Misal: Kesehatan, Pendidikan" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-cyan-500 text-white">
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-semibold">Batas Anggaran Bulanan (Limit)</label>
+                    <input id="cat-limit" type="number" placeholder="Rp" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-cyan-500 text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-semibold">Icon Kategori</label>
+                        <select id="cat-icon" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-cyan-500 text-white">
+                            <option value="bowl-food">🍲 Makanan</option>
+                            <option value="car">🚗 Transportasi</option>
+                            <option value="bolt">⚡ Tagihan</option>
+                            <option value="gamepad">🎮 Hiburan</option>
+                            <option value="heart-pulse">❤️ Kesehatan</option>
+                            <option value="graduation-cap">🎓 Pendidikan</option>
+                            <option value="shirt">👕 Pakaian</option>
+                            <option value="gift">🎁 Hadiah</option>
+                            <option value="house">🏠 Rumah Tangga</option>
+                            <option value="circle-dollar-to-slot">💰 Tabungan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-semibold">Tema Warna</label>
+                        <select id="cat-color" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-cyan-500 text-white">
+                            <option value="from-amber-500 to-amber-400">Orange / Amber</option>
+                            <option value="from-blue-500 to-blue-400">Biru / Transport</option>
+                            <option value="from-rose-500 to-orange-500">Merah / Rose</option>
+                            <option value="from-purple-500 to-pink-500">Ungu / Hiburan</option>
+                            <option value="from-emerald-500 to-teal-400">Hijau / Emerald</option>
+                            <option value="from-cyan-500 to-cyan-400">Cyan / Biru Muda</option>
+                            <option value="from-yellow-500 to-amber-300">Kuning Terang</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Existing Categories List with Custom Delete option -->
+            <div class="border-t border-slate-800 pt-3">
+                <span class="block text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-2">Daftar Kategori Aktif</span>
+                <div id="active-categories-list" class="max-h-[140px] overflow-y-auto space-y-1.5 pr-1">
+                    <!-- Dynamic active category items will render here -->
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeCategoryModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-4 py-2 rounded-lg transition-all font-semibold">Tutup</button>
+                <button onclick="saveCategory()" class="bg-cyan-500 hover:bg-cyan-600 text-slate-950 text-xs px-4 py-2 rounded-lg transition-all font-extrabold shadow-lg shadow-cyan-500/10">Simpan Kategori</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Elegant Dark Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+        <div class="glass-panel max-w-xs w-full p-5 rounded-2xl space-y-4 border border-rose-500/30">
+            <h4 class="text-sm font-bold text-white flex items-center gap-1.5 text-rose-400">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                Hapus Kategori?
+            </h4>
+            <p id="confirm-modal-text" class="text-[11px] text-slate-300 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-1 text-xs">
+                <button onclick="closeConfirmModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg font-semibold">Batal</button>
+                <button id="confirm-btn-yes" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg font-bold">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification system -->
+    <div id="toast-box" class="fixed bottom-6 left-6 z-[100] transform translate-y-12 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="glass-panel border-emerald-500/30 bg-emerald-950/80 p-4 rounded-xl flex items-center gap-3 shadow-2xl max-w-sm">
+            <span class="bg-emerald-500/20 text-emerald-400 p-2 rounded-lg">
+                <i class="fa-solid fa-circle-check"></i>
+            </span>
+            <div>
+                <span id="toast-title" class="text-xs font-bold text-white block">Berhasil Sinkron</span>
+                <span id="toast-desc" class="text-[10px] text-slate-300 block">Database & visualisasi grafik sukses disesuaikan.</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA STATE APLIKASI ---
+        let state = {
+            transactions: [
+                { id: 1, date: "2026-07-15 08:30:00", type: "Pemasukan", category: "Gaji", amount: 8500000, desc: "Gaji Utama Bulanan", source: "Sistem Web" },
+                { id: 2, date: "2026-07-16 10:12:00", type: "Pemasukan", category: "Gaji", amount: 1500000, desc: "Keuntungan Sampingan", source: "Telegram Bot" },
+                { id: 3, date: "2026-07-17 11:24:00", type: "Pengeluaran", category: "Tagihan", amount: 2000000, desc: "Sewa Rumah & Listrik", source: "Telegram Bot" }
+            ],
+            budgets: {
+                "Makanan": { limit: 2500000, icon: "bowl-food", color: "from-amber-500 to-amber-400", spent: 0 },
+                "Transport": { limit: 1000000, icon: "car", color: "from-blue-500 to-blue-400", spent: 0 },
+                "Tagihan": { limit: 2000000, icon: "bolt", color: "from-rose-500 to-orange-500", spent: 0 },
+                "Hiburan": { limit: 2500000, icon: "gamepad", color: "from-purple-500 to-pink-500", spent: 0 }
+            },
+            savings: [
+                { id: 1, name: "Dana Darurat Keluarga", current: 12000000, target: 20000000, deadline: "Des 2026" },
+                { id: 2, name: "DP Rumah Baru", current: 35000000, target: 100000000, deadline: "Agu 2027" }
+            ]
+        };
+
+        const DEFAULT_PASSWORD = "rizkan123";
+        let cashflowChart = null;
+
+        function getMasterPassword() {
+            return localStorage.getItem('keuangan_rizkan_password') || DEFAULT_PASSWORD;
+        }
+
+        // --- RENDER FUNCTIONS ---
+        window.onload = function() {
+            checkAuthOnLoad();
+            loadCSVConfig();
+            recalculateFinance();
+            renderTable();
+            initChart();
+            scrollToBottomChat();
+            generateTelegramAssets(); // Init generator output
+        };
+
+        function checkAuthOnLoad() {
+            const isAuth = localStorage.getItem('keuangan_rizkan_auth');
+            if (isAuth === 'true') {
+                document.getElementById('password-screen').classList.add('hidden');
+            } else {
+                document.getElementById('password-screen').classList.remove('hidden');
+            }
+        }
+
+        function checkPassword(event) {
+            event.preventDefault();
+            const passwordInput = document.getElementById('app-password').value;
+            const errorMsg = document.getElementById('password-error');
+            const currentPassword = getMasterPassword();
+
+            if (passwordInput === currentPassword) {
+                localStorage.setItem('keuangan_rizkan_auth', 'true');
+                document.getElementById('password-screen').classList.add('hidden');
+                errorMsg.classList.add('hidden');
+                document.getElementById('app-password').value = "";
+                triggerToast("Akses Terbuka", "Selamat datang kembali di Keuangan Rizkan!");
+            } else {
+                errorMsg.classList.remove('hidden');
+                const lockContainer = document.getElementById('password-screen').querySelector('.glass-panel');
+                lockContainer.classList.add('animate-bounce');
+                setTimeout(() => lockContainer.classList.remove('animate-bounce'), 800);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('keuangan_rizkan_auth');
+            document.getElementById('password-screen').classList.remove('hidden');
+            triggerToast("Dashboard Terkunci", "Anda telah keluar dengan aman.", "warning");
+        }
+
+        function changeAppPassword(event) {
+            event.preventDefault();
+            const oldPw = document.getElementById('pw-old').value;
+            const newPw = document.getElementById('pw-new').value;
+            const confirmPw = document.getElementById('pw-confirm').value;
+            const currentPw = getMasterPassword();
+            
+            if (oldPw !== currentPw) {
+                triggerToast("Gagal", "Kata sandi lama tidak sesuai!", "error");
+                return;
+            }
+            if (newPw.length < 4) {
+                triggerToast("Gagal", "Kata sandi baru minimal 4 karakter!", "error");
+                return;
+            }
+            if (newPw !== confirmPw) {
+                triggerToast("Gagal", "Konfirmasi kata sandi baru tidak cocok!", "error");
+                return;
+            }
+            
+            localStorage.setItem('keuangan_rizkan_password', newPw);
+            triggerToast("Berhasil", "Kata sandi dashboard berhasil diperbarui!");
+            document.getElementById('pw-old').value = "";
+            document.getElementById('pw-new').value = "";
+            document.getElementById('pw-confirm').value = "";
+        }
+
+        // --- STREAMING_CHUNK: Google Sheets CSV Fetching, Detection & Dynamic parsing... -->
+        // --- GOOGLE SHEETS CSV DETECTOR & PARSER ---
+        function loadCSVConfig() {
+            const csvUrl = localStorage.getItem('keuangan_rizkan_csv_url');
+            if (csvUrl) {
+                document.getElementById('input-csv-url').value = csvUrl;
+                document.getElementById('btn-disconnect-db').classList.remove('hidden');
+                
+                // Update badge status
+                const badge = document.getElementById('db-status-badge');
+                badge.className = "flex items-center space-x-2 bg-emerald-500/10 text-emerald-400 px-3 py-1.5 rounded-full text-xs font-semibold border border-emerald-500/20";
+                document.getElementById('db-status-text').innerText = "Database Terkoneksi";
+                document.getElementById('btn-sync-now').classList.remove('hidden');
+                
+                // Fetch real data
+                fetchRealCSV(csvUrl);
+            }
+        }
+
+        function saveCSVConnection() {
+            const url = document.getElementById('input-csv-url').value.trim();
+            if (!url.startsWith('http') || !url.includes('pub?')) {
+                triggerToast("Koneksi Gagal", "Format link CSV tidak valid! Pastikan Anda menyalin tautan dari menu Publikasikan ke Web.", "error");
+                return;
+            }
+            
+            localStorage.setItem('keuangan_rizkan_csv_url', url);
+            triggerToast("Database Dihubungkan", "Memuat data riil Google Sheets...");
+            loadCSVConfig();
+        }
+
+        function disconnectCSV() {
+            localStorage.removeItem('keuangan_rizkan_csv_url');
+            document.getElementById('input-csv-url').value = "";
+            document.getElementById('btn-disconnect-db').classList.add('hidden');
+            document.getElementById('btn-sync-now').classList.add('hidden');
+            
+            // Revert Badge
+            const badge = document.getElementById('db-status-badge');
+            badge.className = "flex items-center space-x-2 bg-amber-500/10 text-amber-400 px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/20";
+            document.getElementById('db-status-text').innerText = "Mode Simulasi";
+            
+            resetMockData();
+            triggerToast("Database Terputus", "Koneksi dihapus. Aplikasi kembali ke mode simulasi.");
+        }
+
+        function syncRealDatabase() {
+            const csvUrl = localStorage.getItem('keuangan_rizkan_csv_url');
+            if (csvUrl) {
+                triggerToast("Singkronisasi", "Memperbarui data dari Google Sheets...");
+                fetchRealCSV(csvUrl);
+            }
+        }
+
+        function fetchRealCSV(url) {
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) throw new Error("Gagal mengambil data.");
+                    return response.text();
+                })
+                .then(csvText => {
+                    parseGoogleCSV(csvText);
+                })
+                .catch(err => {
+                    triggerToast("Koneksi Error", "Gagal memuat Google Sheets. Pastikan spreadsheet telah dipublikasikan ke web.", "error");
+                    console.error(err);
+                });
+        }
+
+        function parseGoogleCSV(text) {
+            let lines = text.split(/\r?\n/);
+            let parsedTransactions = [];
+            
+            // Loop skip header row
+            for (let i = 1; i < lines.length; i++) {
+                let line = lines[i].trim();
+                if (!line) continue;
+                
+                // Helper to split by comma ignoring commas inside double quotes
+                let arr = [];
+                let inQuotes = false;
+                let current = "";
+                for (let j = 0; j < line.length; j++) {
+                    let char = line[j];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        arr.push(current.trim());
+                        current = "";
+                    } else {
+                        current += char;
+                    }
+                }
+                arr.push(current.trim());
+                
+                if (arr.length >= 6) {
+                    parsedTransactions.push({
+                        id: i,
+                        date: arr[0],
+                        type: arr[1],
+                        category: arr[2],
+                        amount: parseInt(arr[3].replace(/[^0-9]/g, "")) || 0,
+                        desc: arr[4] || "-",
+                        source: arr[5] || "Google Sheet"
+                    });
+                }
+            }
+
+            if (parsedTransactions.length > 0) {
+                state.transactions = parsedTransactions;
+                
+                // Auto-register missing categories in transactions dynamically
+                state.transactions.forEach(t => {
+                    if (t.type === "Pengeluaran" && !state.budgets[t.category]) {
+                        state.budgets[t.category] = {
+                            limit: 1000000, // Default limit
+                            icon: "tags",
+                            color: "from-cyan-500 to-blue-400",
+                            spent: 0
+                        };
+                    }
+                });
+
+                recalculateFinance();
+                renderTable();
+                updateChartWithNewState();
+                triggerToast("Sinkronisasi Sukses", `Berhasil memuat ${parsedTransactions.length} transaksi rill dari cloud.`);
+            } else {
+                triggerToast("Data Kosong", "Berhasil terhubung tetapi lembar Transaksi Anda kosong.", "warning");
+            }
+        }
+
+        function switchTab(tabId) {
+            document.getElementById('content-dashboard').classList.add('hidden');
+            document.getElementById('content-spreadsheet').classList.add('hidden');
+            document.getElementById('content-config').classList.add('hidden');
+            
+            document.getElementById('tab-dashboard').className = "px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 focus:outline-none transition-all flex items-center space-x-2";
+            document.getElementById('tab-spreadsheet').className = "px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 focus:outline-none transition-all flex items-center space-x-2";
+            document.getElementById('tab-config').className = "px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 focus:outline-none transition-all flex items-center space-x-2";
+
+            if(tabId === 'dashboard') {
+                document.getElementById('content-dashboard').classList.remove('hidden');
+                document.getElementById('tab-dashboard').className = "px-5 py-2.5 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 focus:outline-none transition-all flex items-center space-x-2";
+                setTimeout(() => { if (cashflowChart) cashflowChart.resize(); }, 100);
+            } else if(tabId === 'spreadsheet') {
+                document.getElementById('content-spreadsheet').classList.remove('hidden');
+                document.getElementById('tab-spreadsheet').className = "px-5 py-2.5 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 focus:outline-none transition-all flex items-center space-x-2";
+            } else if(tabId === 'config') {
+                document.getElementById('content-config').classList.remove('hidden');
+                document.getElementById('tab-config').className = "px-5 py-2.5 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400 focus:outline-none transition-all flex items-center space-x-2";
+            }
+        }
+
+        // --- STREAMING_CHUNK: State Calculations & Rendering Lists... -->
+        // --- RECALCULATIONS ENGINE ---
+        function recalculateFinance() {
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            for (let cat in state.budgets) {
+                state.budgets[cat].spent = 0;
+            }
+
+            state.transactions.forEach(t => {
+                if (t.type === "Pemasukan") {
+                    totalIncome += t.amount;
+                } else if (t.type === "Pengeluaran") {
+                    totalExpense += t.amount;
+                    if (state.budgets[t.category]) {
+                        state.budgets[t.category].spent += t.amount;
+                    } else {
+                        const availableCategories = Object.keys(state.budgets);
+                        if (availableCategories.length > 0) {
+                            state.budgets[availableCategories[0]].spent += t.amount;
+                        }
+                    }
+                }
+            });
+
+            let balance = totalIncome - totalExpense;
+
+            document.getElementById('card-balance').innerText = `Rp ${balance.toLocaleString('id-ID')}`;
+            document.getElementById('card-income').innerText = `Rp ${totalIncome.toLocaleString('id-ID')}`;
+            document.getElementById('card-expense').innerText = `Rp ${totalExpense.toLocaleString('id-ID')}`;
+            
+            let expPercentage = totalIncome > 0 ? ((totalExpense / totalIncome) * 100).toFixed(1) : 0;
+            document.getElementById('card-expense-percentage').innerHTML = `Alokasi Terpakai: <span class="text-rose-400 font-semibold">${expPercentage}%</span>`;
+
+            renderBudgets();
+            renderSavings();
+        }
+
+        // --- RENDER SUBSECTIONS ---
+        function renderBudgets() {
+            const container = document.getElementById('budget-progress-container');
+            container.innerHTML = "";
+
+            for (let cat in state.budgets) {
+                let item = state.budgets[cat];
+                let spent = item.spent || 0;
+                let limit = item.limit;
+                let pct = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0;
+                let isFull = spent >= limit;
+
+                container.innerHTML += `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium flex items-center gap-1.5">
+                                <i class="fa-solid fa-${item.icon} text-slate-400"></i> ${cat}
+                            </span>
+                            <span class="text-slate-400">
+                                <span class="${isFull ? 'text-rose-400 font-bold' : 'text-white font-semibold'}">Rp ${spent.toLocaleString('id-ID')}</span> 
+                                / Rp ${limit.toLocaleString('id-ID')}
+                            </span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div class="bg-gradient-to-r ${item.color || 'from-cyan-500 to-blue-400'} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function renderSavings() {
+            const container = document.getElementById('savings-container');
+            container.innerHTML = "";
+
+            state.savings.forEach(item => {
+                let pct = item.target > 0 ? Math.min((item.current / item.target) * 100, 100).toFixed(0) : 0;
+                container.innerHTML += `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <div>
+                                <span class="text-white font-semibold block">${item.name}</span>
+                                <span class="text-slate-400 text-[10px]">Target: ${item.deadline}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-emerald-400 font-semibold block text-xs">Rp ${item.current.toLocaleString('id-ID')} / Rp ${item.target.toLocaleString('id-ID')}</span>
+                                <span class="text-slate-400 text-[10px]">Progress: ${pct}%</span>
+                            </div>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderTable() {
+            const body = document.getElementById('transaction-table-body');
+            body.innerHTML = "";
+
+            let sorted = [...state.transactions].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+            sorted.forEach(t => {
+                let typeBadge = t.type === "Pemasukan" 
+                    ? `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded text-[10px] font-semibold flex items-center w-max gap-1"><i class="fa-solid fa-arrow-trend-up text-[8px]"></i> Masuk</span>`
+                    : `<span class="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded text-[10px] font-semibold flex items-center w-max gap-1"><i class="fa-solid fa-arrow-trend-down text-[8px]"></i> Keluar</span>`;
+
+                body.innerHTML += `
+                    <tr class="hover:bg-slate-900/40 transition-colors">
+                        <td class="p-3 text-slate-300 font-medium">${t.date}</td>
+                        <td class="p-3">${typeBadge}</td>
+                        <td class="p-3 text-slate-200 font-semibold"><span class="bg-slate-800 px-2 py-0.5 rounded">${t.category}</span></td>
+                        <td class="p-3 font-bold text-white">Rp ${t.amount.toLocaleString('id-ID')}</td>
+                        <td class="p-3 text-slate-400 max-w-[150px] truncate">${t.desc}</td>
+                        <td class="p-3"><span class="text-slate-400 flex items-center gap-1 text-[10px]"><i class="fa-solid fa-${t.source.includes('Telegram') ? 'comment-dots text-sky-400' : 'globe text-slate-400'}"></i> ${t.source}</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- STREAMING_CHUNK: Initializing Chart.js datasets... -->
+        // --- CHART JS ENGINE ---
+        function initChart() {
+            const ctx = document.getElementById('cashflowChart').getContext('2d');
+            
+            cashflowChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+                    datasets: [
+                        {
+                            label: 'Pemasukan',
+                            data: [1500000, 1500000, 1500000, 1500000, 4500000, 5000000, 10000000],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#10b981'
+                        },
+                        {
+                            label: 'Pengeluaran',
+                            data: [500000, 800000, 2000000, 2150000, 3150000, 4150000, 5650000],
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.05)',
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#f43f5e'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                            ticks: { color: '#94a3b8', font: { size: 10 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                            ticks: { 
+                                color: '#94a3b8', 
+                                font: { size: 10 },
+                                callback: function(value) { return 'Rp ' + (value / 1000000) + 'M'; }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartWithNewState() {
+            if (!cashflowChart) return;
+            
+            let totalIn = 0;
+            let totalOut = 0;
+
+            state.transactions.forEach(t => {
+                if (t.type === "Pemasukan") totalIn += t.amount;
+                else totalOut += t.amount;
+            });
+
+            cashflowChart.data.datasets[0].data[6] = totalIn;
+            cashflowChart.data.datasets[1].data[6] = totalOut;
+            cashflowChart.update();
+        }
+
+        // --- STREAMING_CHUNK: Managing Category lists, editing limits, and Custom Deletes... -->
+        // --- CATEGORY MANAGER MODAL CONTROLLERS ---
+        function openCategoryModal() {
+            document.getElementById('category-modal').style.display = 'flex';
+            renderActiveCategories();
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('category-modal').style.display = 'none';
+        }
+
+        function renderActiveCategories() {
+            const list = document.getElementById('active-categories-list');
+            list.innerHTML = "";
+            for (let cat in state.budgets) {
+                let item = state.budgets[cat];
+                list.innerHTML += `
+                    <div class="flex items-center justify-between bg-slate-900/60 border border-slate-800 rounded-lg p-2 text-xs">
+                        <span class="text-white flex items-center gap-1.5">
+                            <i class="fa-solid fa-${item.icon} text-slate-400"></i> ${cat}
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-slate-400 font-semibold">Rp ${item.limit.toLocaleString('id-ID')}</span>
+                            <button onclick="requestDeleteCategory('${cat}')" class="text-rose-400 hover:text-rose-300 p-1" title="Hapus Kategori">
+                                <i class="fa-solid fa-trash text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function saveCategory() {
+            const name = document.getElementById('cat-name').value.trim();
+            const limit = parseInt(document.getElementById('cat-limit').value);
+            const icon = document.getElementById('cat-icon').value;
+            const color = document.getElementById('cat-color').value;
+
+            if (!name || isNaN(limit) || limit <= 0) {
+                triggerToast("Gagal Menyimpan", "Mohon isi Nama Kategori dan Limit Batas Anggaran dengan benar!", "error");
+                return;
+            }
+
+            state.budgets[name] = {
+                limit: limit,
+                icon: icon,
+                color: color,
+                spent: state.budgets[name] ? state.budgets[name].spent : 0
+            };
+
+            recalculateFinance();
+            renderActiveCategories();
+            triggerToast("Kategori Disimpan", `Kategori '${name}' berhasil didaftarkan.`);
+            
+            document.getElementById('cat-name').value = "";
+            document.getElementById('cat-limit').value = "";
+        }
+
+        let activeDeleteCategoryName = null;
+        function requestDeleteCategory(catName) {
+            if (Object.keys(state.budgets).length <= 1) {
+                triggerToast("Tidak Dapat Dihapus", "Harus menyisakan minimal satu kategori aktif!", "error");
+                return;
+            }
+            activeDeleteCategoryName = catName;
+            document.getElementById('confirm-modal-text').innerText = `Hapus kategori '${catName}'? Transaksi dalam kategori ini akan dialokasikan ulang secara dinamis ke kategori aktif lainnya.`;
+            document.getElementById('confirm-modal').style.display = 'flex';
+            
+            document.getElementById('confirm-btn-yes').onclick = executeDeleteCategory;
+        }
+
+        function executeDeleteCategory() {
+            if (activeDeleteCategoryName) {
+                delete state.budgets[activeDeleteCategoryName];
+                recalculateFinance();
+                renderActiveCategories();
+                closeConfirmModal();
+                triggerToast("Kategori Dihapus", `Kategori '${activeDeleteCategoryName}' telah dihapus.`);
+                activeDeleteCategoryName = null;
+            }
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').style.display = 'none';
+        }
+
+        // --- STREAMING_CHUNK: Telegram Code Generator & Webhook Links builder... -->
+        // --- INTERACTIVE APPS SCRIPT CODE & WEBHOOK GENERATOR ---
+        function generateTelegramAssets() {
+            const token = document.getElementById('gen-tg-token').value.trim() || "MASUKKAN_TOKEN_TELEGRAM_BOT_ANDA_DI_SINI";
+            const url = document.getElementById('gen-webapp-url').value.trim();
+
+            const fullCode = `// =========================================================================
+// KODE GOOGLE APPS SCRIPT KEUANGAN RIZKAN - VERSI STABIL (HTML PARSE MODE)
+// =========================================================================
+
+var TELEGRAM_TOKEN = "${token}"; 
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("Transaksi");
+  if (!sheet) {
+    sheet = ss.insertSheet("Transaksi");
+    sheet.appendRow(["Tanggal", "Tipe", "Kategori", "Jumlah", "Deskripsi", "Sumber"]);
+  }
+  
+  var catSheet = ss.getSheetByName("Kategori");
+  if (!catSheet) {
+    catSheet = ss.insertSheet("Kategori");
+    catSheet.appendRow(["Kategori", "Batas Anggaran"]);
+    catSheet.appendRow(["Makanan", 2500000]);
+    catSheet.appendRow(["Transport", 1000000]);
+    catSheet.appendRow(["Tagihan", 2000000]);
+    catSheet.appendRow(["Hiburan", 2500000]);
+  }
+
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return ContentService.createTextOutput(JSON.stringify({status: "error", message: "No payload"})).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var data = JSON.parse(e.postData.contents);
+    
+    if (data.message && data.message.text) {
+      var chatId = data.message.chat.id;
+      var messageText = data.message.text.trim();
+      
+      var responseText = processFinancialCommand(messageText, sheet, catSheet);
+      sendTelegramReply(chatId, responseText);
+    }
+  } catch(err) {
+    Logger.log("Error Webhook: " + err.toString());
+  }
+  
+  return ContentService.createTextOutput(JSON.stringify({status: "success"})).setMimeType(ContentService.MimeType.JSON);
+}
+
+function processFinancialCommand(messageText, sheet, catSheet) {
+  var cleanMsg = messageText.toLowerCase();
+  var parts = messageText.split(/\\s+/);
+  var firstPart = parts[0].toLowerCase();
+  var isShorthand = /^[+-]\\d+/.test(parts[0]);
+  
+  if (cleanMsg === "/start" || cleanMsg === "mulai" || cleanMsg === "halo") {
+    return "👋 Selamat datang di <b>Keuangan Rizkan Bot</b>!\\n\\n" +
+           "Saya siap membantu mencatat keuangan keluarga Anda secara instan.\\n\\n" +
+           "📖 <b>Format Perintah Chat:</b>\\n" +
+           "➖ <code>pengeluaran -50000 Makanan beli sate</code>\\n" +
+           "➕ <code>pemasukan 500000 Gaji bonus kerja</code>\\n" +
+           "📁 <code>tambahkategori Kesehatan 1500000</code>\\n\\n" +
+           "⚡ <b>Shorthand Super Cepat:</b>\\n" +
+           "👉 <code>-50000 Tagihan wifi</code> (Mencatat pengeluaran)\\n" +
+           "👉 <code>+200000 Dagang untung baju</code> (Mencatat pemasukan)\\n\\n" +
+           "📋 <code>rekap</code> - Periksa sisa saldo riil\\n" +
+           "📊 <code>alokasi</code> - Lihat sisa kuota anggaran";
+  } else if (cleanMsg === "rekap" || cleanMsg === "/rekap") {
+    return generateRekap(sheet);
+  } else if (cleanMsg === "alokasi" || cleanMsg === "/alokasi") {
+    return generateAlokasi(sheet, catSheet);
+  } else if (firstPart === "tambahkategori" || firstPart === "/tambahkategori") {
+    return addNewCategory(messageText, catSheet);
+  } else if (firstPart === "pemasukan" || firstPart === "/pemasukan" || (isShorthand && parts[0].indexOf("+") === 0)) {
+    return parseTransaction(messageText, "Pemasukan", sheet, catSheet, isShorthand);
+  } else if (firstPart === "pengeluaran" || firstPart === "/pengeluaran" || (isShorthand && parts[0].indexOf("-") === 0)) {
+    return parseTransaction(messageText, "Pengeluaran", sheet, catSheet, isShorthand);
+  } else {
+    return "💡 <b>Format salah atau tidak dikenal!</b>\\n\\n" +
+           "Gunakan shorthand cepat berikut:\\n" +
+           "👉 <code>-50000 Makanan beli bakso</code>\\n" +
+           "👉 <code>+100000 Tabungan bonus</code>\\n\\n" +
+           "Atau ketik <b>rekap</b> untuk sisa saldo dan <b>alokasi</b> untuk limit anggaran.";
+  }
+}
+
+function sendTelegramReply(chatId, text) {
+  var url = "https://api.telegram.org/bot" + TELEGRAM_TOKEN + "/sendMessage";
+  var payload = {
+    "chat_id": chatId,
+    "text": text,
+    "parse_mode": "HTML"
+  };
+  var options = {
+    "method": "post",
+    "contentType": "application/json",
+    "payload": JSON.stringify(payload),
+    "muteHttpExceptions": true
+  };
+  UrlFetchApp.fetch(url, options);
+}
+
+function addNewCategory(text, catSheet) {
+  var parts = text.split(/\\s+/);
+  if (parts.length < 3) return "❌ Format salah. Contoh: <code>tambahkategori Kesehatan 1500000</code>";
+  var name = parts[1];
+  var limit = parseInt(parts[2].replace(/[^0-9]/g, ""));
+  var data = catSheet.getDataRange().getValues();
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][0].toLowerCase() === name.toLowerCase()) {
+      catSheet.getRange(i + 1, 2).setValue(limit);
+      return "✅ <b>Kategori '" + name + "' Berhasil Diubah!</b> \\nBatas limit baru: Rp " + limit.toLocaleString("id-ID");
+    }
+  }
+  catSheet.appendRow([name, limit]);
+  return "📁 <b>Kategori '" + name + "' Berhasil Ditambahkan!</b> \\nBatas limit bulanan: Rp " + limit.toLocaleString("id-ID");
+}
+
+function parseTransaction(text, type, sheet, catSheet, isShorthand) {
+  var parts = text.split(/\\s+/);
+  var amount = 0;
+  var categoryInput = "";
+  var description = "";
+  
+  if (isShorthand) {
+    amount = Math.abs(parseInt(parts[0].replace(/[^0-9]/g, "")));
+    categoryInput = parts[1] || "Lainnya";
+    description = parts.slice(2).join(" ") || "-";
+  } else {
+    if (parts.length < 3) return "❌ Format salah. Contoh: <code>-50000 Tagihan air</code>";
+    amount = Math.abs(parseInt(parts[1].replace(/[^0-9]/g, "")));
+    categoryInput = parts[2];
+    description = parts.slice(3).join(" ") || "-";
+  }
+  
+  description = description.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  
+  var formattedDate = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm:ss");
+  var data = catSheet.getDataRange().getValues();
+  var matchedCategory = "";
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][0].toLowerCase() === categoryInput.toLowerCase() || data[i][0].toLowerCase().indexOf(categoryInput.toLowerCase()) !== -1) {
+      matchedCategory = data[i][0];
+      break;
+    }
+  }
+  if (matchedCategory === "") {
+    matchedCategory = categoryInput.charAt(0).toUpperCase() + categoryInput.slice(1).toLowerCase();
+    catSheet.appendRow([matchedCategory, 1000000]);
+  }
+  
+  sheet.appendRow([formattedDate, type, matchedCategory, amount, description, "Telegram Bot"]);
+  return "💰 <b>" + type + " Berhasil Dicatat!</b> \\n\\n" +
+         "📅 Tanggal: " + formattedDate + "\\n" +
+         "🏷️ Kategori: " + matchedCategory + "\\n" +
+         "💵 Jumlah: Rp " + amount.toLocaleString("id-ID") + "\\n" +
+         "📝 Ket: " + description + "\\n\\n" +
+         "<i>Data otomatis masuk ke Google Sheet!</i>";
+}
+
+function generateAlokasi(sheet, catSheet) {
+  var txData = sheet.getDataRange().getValues();
+  var catData = catSheet.getDataRange().getValues();
+  var budgets = {};
+  for (var i = 1; i < catData.length; i++) {
+    budgets[catData[i][0]] = { limit: parseInt(catData[i][1]), spent: 0 };
+  }
+  for (var j = 1; j < txData.length; j++) {
+    var type = txData[j][1];
+    var category = txData[j][2];
+    var amount = parseInt(txData[j][3]);
+    if (type === "Pengeluaran" && budgets[category] !== undefined) {
+      budgets[category].spent += amount;
+    }
+  }
+  var response = "📊 <b>KONDISI ALOKASI ANGGARAN:</b> \\n\\n";
+  for (var cat in budgets) {
+    var item = budgets[cat];
+    var pct = item.limit > 0 ? ((item.spent / item.limit) * 100).toFixed(0) : 0;
+    var warn = pct >= 100 ? "⚠️ (HABIS!)" : "";
+    response += "🏷️ <b>" + cat + ":</b> Rp " + item.spent.toLocaleString("id-ID") + " / Rp " + item.limit.toLocaleString("id-ID") + " (<b>" + pct + "%</b>) " + warn + "\\n";
+  }
+  return response;
+}
+
+function generateRekap(sheet) {
+  var data = sheet.getDataRange().getValues();
+  var totalIncome = 0;
+  var totalExpense = 0;
+  for (var i = 1; i < data.length; i++) {
+    var type = data[i][1];
+    var amount = parseInt(data[i][3]);
+    if (type === "Pemasukan") totalIncome += amount;
+    else if (type === "Pengeluaran") totalExpense += amount;
+  }
+  var balance = totalIncome - totalExpense;
+  return "📋 <b>REKAP KEUANGAN KEUANGAN RIZKAN</b> \\n\\n" +
+         "🟢 Total Pemasukan: Rp " + totalIncome.toLocaleString("id-ID") + "\\n" +
+         "🔴 Total Pengeluaran: Rp " + totalExpense.toLocaleString("id-ID") + "\\n" +
+         "━━━━━━━━━━━━━━━━━━\\n" +
+         "💰 <b>SISA SALDO: Rp " + balance.toLocaleString("id-ID") + "</b>\\n\\n" +
+         "<i>Selalu disiplin mengelola keuangan keluarga!</i>";
+}`;
+
+            document.getElementById('apps-script-container').innerText = fullCode;
+
+            // Handle Trigger & Info Links
+            const triggerBtn = document.getElementById('link-webhook-trigger');
+            const infoBtn = document.getElementById('link-webhook-info');
+
+            if (token !== "MASUKKAN_TOKEN_TELEGRAM_BOT_ANDA_DI_SINI" && token.length > 10) {
+                infoBtn.href = `https://api.telegram.org/bot${token}/getWebhookInfo`;
+                infoBtn.classList.remove('pointer-events-none', 'opacity-50');
+
+                if (url && url.startsWith("http") && url.includes("/exec")) {
+                    triggerBtn.href = `https://api.telegram.org/bot${token}/setWebhook?url=${encodeURIComponent(url)}`;
+                    triggerBtn.classList.remove('pointer-events-none', 'opacity-50');
+                } else {
+                    triggerBtn.href = "#";
+                    triggerBtn.classList.add('pointer-events-none', 'opacity-50');
+                }
+            } else {
+                infoBtn.href = "#";
+                infoBtn.classList.add('pointer-events-none', 'opacity-50');
+                triggerBtn.href = "#";
+                triggerBtn.classList.add('pointer-events-none', 'opacity-50');
+            }
+        }
+
+        function copyAppsScript() {
+            const container = document.getElementById('apps-script-container');
+            const textarea = document.createElement('textarea');
+            textarea.value = container.innerText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            triggerToast("Kode Disalin!", "Tempelkan kode yang ter-update ini ke editor Google Apps Script.");
+        }
+
+        // --- STREAMING_CHUNK: Phone Simulator Command processor & Mock Chat functions... -->
+        // --- TELEGRAM BOT INTERACTIVE SIMULATOR CORE ---
+        function insertQuickCmd(cmd) {
+            document.getElementById('wa-text-input').value = cmd;
+            document.getElementById('wa-text-input').focus();
+        }
+
+        function scrollToBottomChat() {
+            const chatArea = document.getElementById('wa-chat-area');
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function clearChat() {
+            const chatArea = document.getElementById('wa-chat-area');
+            chatArea.innerHTML = `
+                <div class="flex justify-start">
+                    <div class="max-w-[85%] bg-slate-800 text-slate-200 p-3 rounded-2xl rounded-tl-none text-xs leading-relaxed shadow-md">
+                        🗑️ Chat dibersihkan. Keuangan Rizkan Bot siap siaga untuk simulasi Anda!
+                    </div>
+                </div>
+            `;
+            scrollToBottomChat();
+        }
+
+        function handleWAChat(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('wa-text-input');
+            const userMsg = inputEl.value.trim();
+            if(!userMsg) return;
+
+            renderChatBubble('user', userMsg);
+            inputEl.value = "";
+
+            setTimeout(() => {
+                const response = processCommand(userMsg);
+                renderChatBubble('bot', response);
+                scrollToBottomChat();
+            }, 700);
+        }
+
+        function renderChatBubble(sender, text) {
+            const chatArea = document.getElementById('wa-chat-area');
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            
+            let bubbleHtml = "";
+            if (sender === 'user') {
+                bubbleHtml = `
+                    <div class="flex justify-end">
+                        <div class="max-w-[85%] bg-sky-600 text-white p-3 rounded-2xl rounded-tr-none text-xs leading-relaxed shadow-md">
+                            ${text}
+                            <span class="text-[9px] text-sky-200 block text-right mt-1">${time} • Dibaca</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                bubbleHtml = `
+                    <div class="flex justify-start">
+                        <div class="max-w-[85%] bg-slate-800 text-slate-100 p-3 rounded-2xl rounded-tl-none text-xs leading-relaxed shadow-md whitespace-pre-line">
+                            ${text}
+                            <span class="text-[9px] text-slate-400 block text-right mt-1">${time} • Telegram Bot</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            chatArea.innerHTML += bubbleHtml;
+            scrollToBottomChat();
+        }
+
+        function processCommand(text) {
+            text = text.trim();
+            const parts = text.split(/\s+/);
+            if (parts.length === 0 || text === "") return "💡 Ketik perintah atau ketuk tombol pintasan di bawah.";
+
+            let rawFirstPart = parts[0].toLowerCase();
+            let cmd = rawFirstPart.startsWith('/') ? rawFirstPart.slice(1) : rawFirstPart;
+            let isSignShorthand = /^[+-]\d+/.test(parts[0]);
+            let shorthandType = "";
+            let shorthandAmount = 0;
+
+            if (isSignShorthand) {
+                shorthandType = parts[0].startsWith('-') ? "Pengeluaran" : "Pemasukan";
+                shorthandAmount = Math.abs(parseInt(parts[0].replace(/[^0-9]/g, "")));
+            }
+
+            if (cmd === "rekap") {
+                let totalIn = 0;
+                let totalOut = 0;
+                state.transactions.forEach(t => {
+                    if (t.type === "Pemasukan") totalIn += t.amount;
+                    else totalOut += t.amount;
+                });
+                let balance = totalIn - totalOut;
+
+                return `📋 *REKAP KEUANGAN KEUANGAN RIZKAN* \n\n` +
+                       `🟢 Pemasukan: *Rp ${totalIn.toLocaleString('id-ID')}*\n` +
+                       `🔴 Pengeluaran: *Rp ${totalOut.toLocaleString('id-ID')}*\n` +
+                       `━━━━━━━━━━━━━━━━━━\n` +
+                       `💰 *SISA SALDO: Rp ${balance.toLocaleString('id-ID')}*\n\n` +
+                       `Selalu disiplin mengelola keuangan keluarga!`;
+            }
+
+            if (cmd === "alokasi") {
+                let response = `📊 *KONDISI ALOKASI ANGGARAN:* \n\n`;
+                for (let cat in state.budgets) {
+                    let item = state.budgets[cat];
+                    let pct = ((item.spent / item.limit) * 100).toFixed(0);
+                    let warning = pct >= 100 ? "⚠️ (HABIS!)" : "";
+                    response += `🏷️ *${cat}:* Rp ${item.spent.toLocaleString('id-ID')} / Rp ${item.limit.toLocaleString('id-ID')} (*${pct}%*) ${warning}\n`;
+                }
+                return response;
+            }
+
+            if (cmd === "tambahkategori") {
+                if (parts.length < 3) {
+                    return `❌ *Format Gagal!* \n\nGunakan: \n\n` +
+                           `📁 \`tambahkategori [nama_kategori] [limit]\`\n\n` +
+                           `Contoh: \`tambahkategori Kesehatan 1500000\``;
+                }
+                
+                let catName = parts[1];
+                let limitVal = parseInt(parts[2].replace(/[^0-9]/g, ""));
+                if (isNaN(limitVal) || limitVal <= 0) {
+                    return `❌ Batas anggaran salah! Masukkan angka saja tanpa titik/koma.`;
+                }
+
+                state.budgets[catName] = {
+                    limit: limitVal,
+                    icon: "tags",
+                    color: "from-cyan-500 to-teal-400",
+                    spent: state.budgets[catName] ? state.budgets[catName].spent : 0
+                };
+
+                recalculateFinance();
+                triggerToast("Kategori Ditambahkan", `Kategori '${catName}' berhasil didaftarkan via Telegram.`);
+
+                return `📁 *Kategori Baru Ditambahkan!* \n\n` +
+                       `🏷️ Kategori: *${catName}*\n` +
+                       `💵 Limit Bulanan: *Rp ${limitVal.toLocaleString('id-ID')}*\n\n` +
+                       `🔗 _Kategori langsung didaftarkan ke dashboard web & spreadsheet!_`;
+            }
+
+            if (cmd === "pemasukan" || cmd === "pengeluaran" || isSignShorthand) {
+                let type = "Pengeluaran";
+                let amount = 0;
+                let rawCategory = "";
+                let description = "";
+
+                if (isSignShorthand) {
+                    type = shorthandType;
+                    amount = shorthandAmount;
+                    rawCategory = parts[1] || "Lainnya";
+                    description = parts.slice(2).join(" ") || "-";
+                } else {
+                    type = (cmd === "pemasukan") ? "Pemasukan" : "Pengeluaran";
+                    if (parts.length < 3) {
+                        return `❌ *Format Gagal!* \n\nGunakan format:\n` +
+                               `➖ \`pengeluaran -50000 Tagihan wifi\`\n` +
+                               `➕ \`pemasukan 1000000 Gaji bonus\`\n\n` +
+                               `Atau gunakan shortcut cepat:\n` +
+                               `👉 \`-50000 Tagihan wifi\` (Pengeluaran)\n` +
+                               `👉 \`+100000 Gaji bonus\` (Pemasukan)`;
+                    }
+                    amount = Math.abs(parseInt(parts[1].replace(/[^0-9]/g, "")));
+                    rawCategory = parts[2];
+                    description = parts.slice(3).join(" ") || "-";
+                }
+
+                if (isNaN(amount) || amount <= 0) {
+                    return `❌ Nominal uang salah! Masukkan angka saja tanpa titik/koma.\nContoh: \`pengeluaran -50000 Tagihan wifi\``;
+                }
+
+                let category = null;
+                for (let cat in state.budgets) {
+                    if (cat.toLowerCase() === rawCategory.toLowerCase() || cat.toLowerCase().includes(rawCategory.toLowerCase())) {
+                        category = cat;
+                        break;
+                    }
+                }
+
+                if (!category) {
+                    category = rawCategory.charAt(0).toUpperCase() + rawCategory.slice(1).toLowerCase();
+                    state.budgets[category] = {
+                        limit: 1000000, 
+                        icon: "tags",
+                        color: "from-cyan-500 to-blue-400",
+                        spent: 0
+                    };
+                    triggerToast("Kategori Ditambah Otomatis", `Kategori '${category}' dibuat otomatis dengan limit Rp 1.000.000`);
+                }
+
+                let formattedDate = new Date().toISOString().slice(0, 10) + " " + new Date().toTimeString().slice(0, 8);
+
+                let newTx = {
+                    id: state.transactions.length + 1,
+                    date: formattedDate,
+                    type: type,
+                    category: category,
+                    amount: amount,
+                    desc: description,
+                    source: "Telegram Bot"
+                };
+                
+                state.transactions.push(newTx);
+
+                recalculateFinance();
+                renderTable();
+                updateChartWithNewState();
+                triggerToast(`Pesan Masuk (${type})`, `Berhasil dicatat & disinkronkan ke Google Sheet`);
+
+                return `💰 *${type} Berhasil Dicatat!* \n\n` +
+                       `📅 Tanggal: ${formattedDate}\n` +
+                       `🏷️ Kategori: *${category}*\n` +
+                       `💵 Jumlah: *Rp ${amount.toLocaleString('id-ID')}*\n` +
+                       `📝 Keterangan: ${description}\n\n` +
+                       `🔗 _Spreadsheet & Grafis Dashboard Web Diperbarui Instan!_`;
+            }
+
+            return `💡 *Keuangan Rizkan Bot* \n\n` +
+                   `Maaf, format tidak dikenal. Gunakan perintah:\n` +
+                   `➖ \`pengeluaran -50000 Tagihan wifi\`\n` +
+                   `➕ \`pemasukan 100000 Gaji saku\`\n` +
+                   `📁 \`tambahkategori Kesehatan 1000000\`\n\n` +
+                   `⚡ *Shortcut Pintar:* \n` +
+                   `👉 \`-50000 Tagihan wifi\`\n` +
+                   `👉 \`+100000 Gaji bonus\``;
+        }
+
+        // --- STREAMING_CHUNK: Toast Alerts, Target Savings updates, and Mock resets... -->
+        // --- OTHER CORE ACTIONS ---
+        function triggerToast(title, desc, type = "success") {
+            const toast = document.getElementById('toast-box');
+            const toastContent = toast.querySelector('div');
+            const toastIconBg = toast.querySelector('span');
+            const toastIcon = toastIconBg.querySelector('i');
+            
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-desc').innerText = desc;
+            
+            if (type === "warning" || type === "error") {
+                toastContent.className = "glass-panel border-rose-500/30 bg-rose-950/80 p-4 rounded-xl flex items-center gap-3 shadow-2xl max-w-sm";
+                toastIconBg.className = "bg-rose-500/20 text-rose-400 p-2 rounded-lg";
+                toastIcon.className = "fa-solid fa-triangle-exclamation";
+            } else {
+                toastContent.className = "glass-panel border-emerald-500/30 bg-emerald-950/80 p-4 rounded-xl flex items-center gap-3 shadow-2xl max-w-sm";
+                toastIconBg.className = "bg-emerald-500/20 text-emerald-400 p-2 rounded-lg";
+                toastIcon.className = "fa-solid fa-circle-check";
+            }
+            
+            toast.className = "fixed bottom-6 left-6 z-[100] transform translate-y-0 opacity-100 transition-all duration-300";
+            
+            setTimeout(() => {
+                toast.className = "fixed bottom-6 left-6 z-[100] transform translate-y-12 opacity-0 pointer-events-none transition-all duration-300";
+            }, 3000);
+        }
+
+        function openAddTargetModal() {
+            document.getElementById('target-modal').style.display = 'flex';
+        }
+
+        function closeAddTargetModal() {
+            document.getElementById('target-modal').style.display = 'none';
+        }
+
+        function saveNewTarget() {
+            const name = document.getElementById('target-name').value.trim();
+            const current = parseInt(document.getElementById('target-current').value);
+            const total = parseInt(document.getElementById('target-total').value);
+            const deadline = document.getElementById('target-deadline').value.trim();
+
+            if (!name || isNaN(current) || isNaN(total) || !deadline) {
+                triggerToast("Kesalahan", "Semua field target wajib diisi lengkap!", "error");
+                return;
+            }
+
+            state.savings.push({
+                id: state.savings.length + 1,
+                name: name,
+                current: current,
+                target: total,
+                deadline: deadline
+            });
+
+            recalculateFinance();
+            closeAddTargetModal();
+            triggerToast("Target Disimpan", `Rencana '${name}' berhasil dibuat!`);
+
+            document.getElementById('target-name').value = "";
+            document.getElementById('target-current').value = "";
+            document.getElementById('target-total').value = "";
+            document.getElementById('target-deadline').value = "";
+        }
+
+        function resetMockData() {
+            state.transactions = [
+                { id: 1, date: "2026-07-15 08:30:00", type: "Pemasukan", category: "Gaji", amount: 8500000, desc: "Gaji Utama Bulanan", source: "Sistem Web" },
+                { id: 2, date: "2026-07-16 10:12:00", type: "Pemasukan", category: "Gaji", amount: 1500000, desc: "Keuntungan Sampingan", source: "Telegram Bot" },
+                { id: 3, date: "2026-07-17 11:24:00", type: "Pengeluaran", category: "Tagihan", amount: 2000000, desc: "Sewa Rumah & Listrik", source: "Telegram Bot" }
+            ];
+            state.budgets = {
+                "Makanan": { limit: 2500000, icon: "bowl-food", color: "from-amber-500 to-amber-400", spent: 0 },
+                "Transport": { limit: 1000000, icon: "car", color: "from-blue-500 to-blue-400", spent: 0 },
+                "Tagihan": { limit: 2000000, icon: "bolt", color: "from-rose-500 to-orange-500", spent: 0 },
+                "Hiburan": { limit: 2500000, icon: "gamepad", color: "from-purple-500 to-pink-500", spent: 0 }
+            };
+            recalculateFinance();
+            renderTable();
+            updateChartWithNewState();
+        }
+
+        function downloadMockCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,Tanggal,Tipe,Kategori,Jumlah,Deskripsi,Sumber\n";
+            state.transactions.forEach(t => {
+                csvContent += `"${t.date}","${t.type}","${t.category}",${t.amount},"${t.desc}","${t.source}"\n`;
+            });
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Transaksi_Rizkan_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
